@@ -5,6 +5,7 @@ on:
   push:
     paths:
       - "gpu-userland/**"
+      - .github/workflows/gpu-userland.yaml
 
 permissions:
   contents: read
@@ -15,7 +16,7 @@ concurrency:
 
 jobs:
   build:
-    runs-on: macos-15-intel
+    runs-on: macos-15
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v7
