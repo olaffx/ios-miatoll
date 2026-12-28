@@ -22,11 +22,14 @@ env:
   KERNEL_CONFIG: DEVELOPMENT
   MACHINE_CONFIG: SWEET
   MACOS_VERSION: "13.5"
+  HOMEBREW_NO_AUTO_UPDATE: "1"
+  HOMEBREW_NO_INSTALL_UPGRADE: "1"
+  HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: "1"
 
 jobs:
   build:
     # XNU 8796 predates Xcode 16's IIG output, so Install Dependencies selects the oldest Xcode.
-    runs-on: macos-15-intel
+    runs-on: macos-14
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v7
