@@ -10,7 +10,7 @@ iOS 16.7.16 (`20H392`, iPhone X userland) on the Redmi Note 9 Pro (`joyeuse`, SM
 | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Boot & root    | Root in `userdata`, booted with `fastboot boot`. The first boot after a flash takes about 20 minutes                                                                          |
 | GPU            | `backboardd` composites through `SweetMetal2` with no failed GPU jobs in the captured log. Some surface layouts are refused (rows not 64-byte aligned), the likely glitch cause |
-| Apps           | `tools/root-gpu-apps.sh` moves Apple's staged stock apps into `/Applications`; app behaviour with this image is not yet verified                                              |
+| Apps           | `tools/root-gpu-apps.sh` moves Apple's staged stock apps into `/Applications`; they work on the tested phone |
 | Networking     | Patches 0099–0104 import Topaz WLAN and seed a DHCP service for the kernel-only `en0`; association, DHCP and traffic unverified                                             |
 | QEMU           | Virtual HFS root runs launchd, backboardd and SpringBoard, renders lock and home screens, unlocks with synthetic input and opens Settings                                    |
 | Other hardware | Audio, cameras, sensors, cellular and power management unverified; substantial parts of Apple's security model are disabled                                                  |
