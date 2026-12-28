@@ -1,6 +1,7 @@
 # ios-sweet
 
-!! go to miatoll branch !!
+!! go to gpu branch !!
+
 !! this is vibecoded!!
 
 **Apple's iOS 16 running on a Redmi Note 10 Pro.**
