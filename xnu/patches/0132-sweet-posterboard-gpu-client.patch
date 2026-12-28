@@ -1,0 +1,14 @@
+diff --git a/iokit/Kernel/arm/SweetNativeAdrenoClient.cpp b/iokit/Kernel/arm/SweetNativeAdrenoClient.cpp
+--- a/iokit/Kernel/arm/SweetNativeAdrenoClient.cpp
++++ b/iokit/Kernel/arm/SweetNativeAdrenoClient.cpp
+@@ -52,9 +52,9 @@
+ enum : uint64_t {ExtraWindowStart=0x80000000,ExtraWindowBytes=0x10000000};
+ /* Processes that receive a Metal device besides backboardd. AegirPoster (the
+  * configured iOS 16 wallpaper) aborts without one; sweetm2extra=0 disables. */
+ bool extra_client(const char *name)
+ {
+- static const char *const names[]={"AegirPoster"};
++ static const char *const names[]={"AegirPoster","PosterBoard","SpringBoard"};
+  for(const char *n:names)if(!strcmp(name,n))return true;
+  return false;
+ }
