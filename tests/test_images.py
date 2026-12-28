@@ -266,7 +266,7 @@ class Images(unittest.TestCase):
         wifi = subprocess.check_output(["bash", script, "wifi"], text=True).strip()
         self.assertEqual(wifi, good + " modem=1 wifi=1")
         gpu = subprocess.check_output(["bash", script, "gpu"], text=True).strip()
-        self.assertEqual(gpu, good + " sweetgpu=9")
+        self.assertEqual(gpu, good + " sweetgpu=9 sweetmtl=2")
         replaced = subprocess.check_output(
             ["bash", script, "good", "cpus=1"], text=True
         ).split()
