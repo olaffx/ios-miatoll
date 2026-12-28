@@ -1,6 +1,6 @@
-# iOS Joyeuse
+# ios-miatoll: iOS 16 on the Redmi Note 9 Pro, with GPU rendering
 
-Experimental iOS 16.7.16 (`20H392`, iPhone X userland) on the Redmi Note 9 Pro (`joyeuse`, SM7125 / Snapdragon 720G), based on [olaffx/ios-miatoll](https://github.com/olaffx/ios-miatoll) and [ios-sweet](https://github.com/dipa-studio/ios-sweet).
+iOS 16.7.16 (`20H392`, iPhone X userland) on the Redmi Note 9 Pro (`joyeuse`, SM7125 / Snapdragon 720G). Experimental: not a daily phone OS.
 
 ## Status
 
@@ -15,66 +15,44 @@ Experimental iOS 16.7.16 (`20H392`, iPhone X userland) on the Redmi Note 9 Pro (
 | QEMU           | Virtual HFS root runs launchd, backboardd and SpringBoard, renders lock and home screens, unlocks with synthetic input and opens Settings                                    |
 | Other hardware | Audio, cameras, sensors, cellular and power management unverified; substantial parts of Apple's security model are disabled                                                  |
 
-Setting up GPU rendering: [GPU.md](GPU.md).
+## Install
 
-## Build & Check
+**This erases all Android data** (iOS takes the whole `userdata` partition). You need an unlocked bootloader, a Linux PC and an OrangeFox recovery image. Back up `persist`, `modemst1`, `modemst2`, `fsg`, `fsc`, `boot`, `dtbo` and `vbmeta` first.
 
-Host tools use Python (activated by Mise), its standard library and LLVM (`clang`, `ld.lld`, `llvm-objcopy`, `llvm-nm`, `llvm-readelf`). Homebrew LLVM is recognised; `CC`, `CXX`, `LD`, `OBJCOPY`, `NM` and `READELF` select explicit tools.
+1. **Kernel and GPU driver.** Run the `XNU` and `Joyeuse GPU Userland` workflows, then download the `joyeuse-xnu` artifact to `xnu/out` and `joyeuse-gpu-userland` to a folder of its own.
+2. **iOS root.** Build it on Linux by following [INSTALL.md on `miatoll`](https://github.com/olaffx/ios-miatoll/blob/miatoll/INSTALL.md), step 1. Before the `img2simg` command, run this from a `gpu` checkout:
+   ```sh
+   tools/root-gpu-apps.sh ios16-root-miatoll.img SweetMetal2.bundle
+   ```
+3. **Phone files.** Put these in `fw/`: your stock `boot.img`, the iPhone X `d22ap.adt`, and from the phone's `/vendor/firmware/`: `focaltech_ts_fw_huaxing.bin` (Huaxing FT8756 panel), `a618_gmu.bin`, `a630_sqe.fw`, `a615_zap.mdt`, `a615_zap.b02`.
+4. **Boot image** (needs `clang`, `ld.lld` and `llvm-objcopy`):
+   ```sh
+   mkdir -p out
+   python3 tools/unpack_bootv2.py fw/boot.img out/stock
+   python3 tools/mkadt.py out/joyeuse.adt --highmem --product fw/d22ap.adt --touch-firmware fw/focaltech_ts_fw_huaxing.bin
+   tools/cmdline.sh gpu > out/cmdline.txt
+   python3 tools/mkpayload.py xnu/out/kernel.development.sweet out/joyeuse.adt out/payload.bin --cmdline-file out/cmdline.txt
+   python3 tools/build-shim.py out/stock/dtb out/payload.bin out/shim-boot.img
+   ```
+5. **Flash and boot** from fastboot (Power + Volume down):
+   ```sh
+   fastboot -S 512M flash userdata ios16-root-miatoll.simg
+   fastboot boot out/shim-boot.img
+   ```
 
-```sh
-mise run check
-gh workflow run xnu.yaml
-gh run download RUN_ID -n joyeuse-xnu -D xnu/out
-```
+The first boot takes about 20 minutes. Do not restart early. `fastboot boot` loads into RAM, so run it again after every reboot.
 
-Hardware ADTs need the stock boot image, the iPhone X `d22ap.adt` device tree (IM4P or unwrapped), the phone's FT8756 and Adreno firmware, and its Wi-Fi and Bluetooth addresses (six raw bytes each), all in `fw/`. `tools/sweet-adreno-firmware.py` checks the Adreno inputs. Keep these inputs and the generated ADT and payload private.
+### Problems
 
-```sh
-mkdir -p out
-python tools/unpack_bootv2.py fw/boot.img out/stock
-python tools/mkadt.py out/joyeuse.adt --highmem --product fw/d22ap.adt --touch-firmware fw/focaltech_ts_fw_huaxing.bin --wifi-mac fw/wifi-mac.bin --bluetooth-mac fw/bluetooth-mac.bin
-tools/cmdline.sh good > out/cmdline.txt
-python tools/mkpayload.py xnu/out/kernel.development.sweet out/joyeuse.adt out/payload.bin --cmdline-file out/cmdline.txt
-mise run build -- out/stock/dtb out/payload.bin out/shim-boot.img
-```
+| Symptom | Fix |
+| --- | --- |
+| `fastboot boot` stalls at `Sending` after a flash | Restart into fastboot with Power + Volume down and run it again |
+| Panic `no GPT partition named "iosroot"` | Boot arguments need `ufsroot=userdata` |
+| Read the kernel log | Boot OrangeFox, then `tools/sweet-log-pull.sh logs/boot.txt` |
 
-`cmdline.sh good` prints the upstream 0098 arguments. The `gpu` profile adds experimental Adreno rendering and the `wifi` profile adds the experimental radio from patches 0099–0104. Later `NAME=VALUE` arguments replace profile values (for example `cpus=1`). Keep credentials in a private command-line file.
+## Development
 
-Build the root from the OS, SystemOS and AppOS DMGs named by the IPSW's D22AP `BuildManifest.plist`:
-
-```sh
-tools/mkiosroot-macos.sh ipsw/OS.dmg ipsw/SystemOS.dmg ipsw/AppOS.dmg out/ios16-root.img 16G
-```
-
-`root-resume.sh` finishes an interrupted image in place, and `root-variant.sh` makes copy-on-write variants of `out/ios16-root.img`. Use `sparsediff.py OLD NEW OUT.simg` only when `OLD` matches the current partition byte for byte. Flash a full sparse image after booting a writable root.
-
-For offline diagnostics, `mkadt.py --qemu` builds a virtual tree and `qemu-sweet.py PAYLOAD OUTDIR --disk IMAGE --kernel KERNEL` boots it with a separate `disk.qcow2` overlay; `rd=rvblk0 virtio_blk=1` selects a read-only HFS root and `virtio_blk=2` permits overlay writes.
-
-## Device Workflow
-
-Use an unlocked joyeuse and its own recovery image. Confirm the fitted touch controller; a stock `synaptics_tcm` node alone does not identify it. Back up first, then approve the `userdata` erase:
-
-```sh
-tools/device.sh boot RECOVERY.img
-tools/device.sh backup backups/first
-img2simg out/ios16-root.img out/ios16-root.simg 4096
-tools/device.sh flash-root out/ios16-root.simg
-```
-
-Fastboot 37 can fail reading a large raw image, so flash the sparse copy (`brew install simg2img` provides `img2simg`). Start logging in one terminal (needs sudo for the host USB address) and boot in another:
-
-```sh
-tools/livelog.sh logs/first-boot.txt
-tools/device.sh boot out/shim-boot.img
-```
-
-If USB logging fails, boot recovery and run `tools/device.sh pull-log logs/first-boot.txt`.
-
-**Recovery:** hold Power + Volume Down for fastboot, including after a stalled root flash. `fastboot boot` preserves the boot chain, but Android needs a factory reset after its user data is replaced: with approval to erase data, use recovery's format-data action or `fastboot -w`, then reboot. If stock Android still fails, use this device's stock fastboot ROM. Preserve calibration backups and keep the bootloader unlocked until stock software is restored.
-
-## Inputs Kept Locally
-
-Firmware inputs stay in `fw/` (the touch firmware comes from the phone's `/vendor/firmware/`), Apple's IPSW parts in `ipsw/`, partition backups in `backups/`, phone logs in `logs/` and fetched reference sources in `research/`. Generated images and kernels use `out/` and `xnu/out/`.
+`mise run check` runs the checks. More on GPU rendering: [GPU.md](GPU.md). Keep firmware, IPSW parts, partition backups, logs and generated images out of git.
 
 ## Credits & Licences
 
