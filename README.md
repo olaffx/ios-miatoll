@@ -4,16 +4,18 @@ Experimental iOS 16.7.16 (`20H392`, iPhone X userland) on the Redmi Note 9 Pro (
 
 ## Status
 
-**The local joyeuse reaches the iOS lock screen and clock, but touch is unresponsive and the wallpaper is blank.**
+**On a tested Redmi Note 9 Pro, iOS boots and the home screen is drawn by the Adreno 618, with small visual glitches.** One phone, a handful of boots.
 
-| Area           | Evidence & Remaining Work                                                                                                                                                      |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Boot & root    | Prepared root in `userdata` reaches the lock screen; USB logs show a MobileGestalt Wi-Fi identity wait in LaunchServices and a PosterBoard wallpaper assertion, then a restart |
-| Touch          | FT8756 touch unresponsive locally; upstream patch 0098 reports SpringBoard, touch, buttons, eight CPU cores, UFS and software rendering                                        |
-| QEMU           | Virtual HFS root runs launchd, backboardd and SpringBoard, renders lock and home screens, unlocks with synthetic input and opens Settings                                      |
-| Networking     | Patches 0099–0104 import Topaz WLAN and seed a DHCP service for the kernel-only `en0`; association, DHCP and traffic unverified                                                |
-| GPU            | Software rendering only; the A618 [native Adreno donor](https://github.com/DC28088/ios-sweet/tree/67448d2151ef7520a8c4417a62a85823c62b30b5) needs board validation             |
-| Other hardware | Audio, cameras, sensors, cellular and power management unverified; substantial parts of Apple's security model are disabled                                                    |
+| Area           | Evidence & Remaining Work                                                                                                                                                   |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Boot & root    | Root in `userdata`, booted with `fastboot boot`. The first boot after a flash takes about 20 minutes                                                                          |
+| GPU            | `backboardd` composites through `SweetMetal2` with no failed GPU jobs in the captured log. Some surface layouts are refused (rows not 64-byte aligned), the likely glitch cause |
+| Apps           | `tools/root-gpu-apps.sh` moves Apple's staged stock apps into `/Applications`; app behaviour with this image is not yet verified                                              |
+| Networking     | Patches 0099–0104 import Topaz WLAN and seed a DHCP service for the kernel-only `en0`; association, DHCP and traffic unverified                                             |
+| QEMU           | Virtual HFS root runs launchd, backboardd and SpringBoard, renders lock and home screens, unlocks with synthetic input and opens Settings                                    |
+| Other hardware | Audio, cameras, sensors, cellular and power management unverified; substantial parts of Apple's security model are disabled                                                  |
+
+Setting up GPU rendering: [GPU.md](GPU.md).
 
 ## Build & Check
 

@@ -8,7 +8,7 @@ Kernel patches and the driver come from
 [maxexcloo/ios-joyeuse](https://github.com/maxexcloo/ios-joyeuse).
 
 1. Build the kernel (`xnu.yaml`) and the driver (`gpu-userland.yaml`) workflows.
-2. Build the root as in [INSTALL.md](INSTALL.md), then, before flashing:
+2. Build the root as in [INSTALL.md on `miatoll`](https://github.com/olaffx/ios-miatoll/blob/miatoll/INSTALL.md), then, before flashing:
    `tools/root-gpu-apps.sh ios16-root-miatoll.img SweetMetal2.bundle`
    and convert it with `img2simg`.
 3. Build the boot image as in [README.md](README.md), with the arguments from

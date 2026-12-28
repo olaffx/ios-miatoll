@@ -1,6 +1,6 @@
 #!/bin/bash
 # Add the SweetMetal2 GPU driver and Apple's stock apps to an unbooted iOS root
-# image (made by tools/mkiosroot.sh + tools/sweet-root-tweaks.py). Linux, sudo.
+# image (made as in INSTALL.md on the miatoll branch). Linux, sudo.
 #
 #   tools/root-gpu-apps.sh ROOT.img SweetMetal2.bundle
 #
